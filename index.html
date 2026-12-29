@@ -60,6 +60,9 @@ body.fac-nec{--bg:#161d1a;--panel:#212b26;--panel2:#2b382f;--line:#47614f;--ink:
 body.fac-nec .btn.pri,body.fac-nec .stepper button.on,body.fac-nec .filters button.on{color:#08140d}
 body.fac-nec .top h1{text-shadow:0 0 12px rgba(47,191,113,.45)}
 body.fac-nec .card{border-top-color:#2fbf71}
+.kod{margin:6px 0 8px}.kow,.kor{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.kow b{font-size:18px;color:var(--gold)}
+.kob{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin:4px 0}.kob i{display:block;height:100%;background:var(--gold)}
+.kor{padding:7px 0;border-top:1px solid var(--line);font-size:14px}.kor>span:last-child{text-align:right;flex:none}.kor>span:last-child>b{color:var(--gold);font-size:16px}
 </style>
 </head>
 <body>
@@ -977,6 +980,7 @@ function renderArmy0(){
    +'<div style="height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:'+(over?"var(--red)":"var(--gold)")+'"></div></div>'
    +'<details style="margin-top:6px"><summary class="foot" style="cursor:pointer">Notes and limits</summary><p class="foot" style="margin:6px 0 0">Armies are saved on this phone only. The army shown here feeds the Battle tracker.</p>'
    +(FAC!=="bt"?'<p class="foot" style="margin:6px 0 0">Each datasheet up to '+lim()+' times. Battleline and Dedicated Transport units double that. Epic Heroes are limited to 1. Points are the first-unit price from the 11th edition Wahapedia page, so tap any number to match your app. The Led by list only offers leaders that can lead that unit.</p></details></div>':'<p class="foot" style="margin:6px 0 0">Each datasheet up to '+lim()+' times. Battleline and Dedicated Transport units double that (Crusader, Intercessor, Assault Intercessor, Heavy Intercessor and Tactical Squads, Rhino, Drop Pod, Impulsor). Epic Heroes (Helbrecht, Grimaldus) and the Emperor\'s Champion are limited to 1. In the Led by and Supported by lists, \uD83D\uDFE2 is my best fit, \uD83D\uDFE1 second and \uD83D\uDFE0 third. '+(A.size<1000?"The 500 point limits are not confirmed, so I used the 1000 point ones.":"")+'</p></details></div>');
+  h+=imCard();
   // add units
   var groups=PACK.groups;
   h+='<details class="card"><summary><h2>Add units</h2></summary>'+groups.map(function(gg){
@@ -2543,6 +2547,7 @@ function cBlock(title,r,att,def,type,defSz){
   if(!r.rows.length){return h+'<p class="note">'+(type==="r"?"No ranged weapons":"No melee weapons")+' read for '+esc(att.n)+', so it does nothing here.</p></div>'}
   var big=def.m>1?'about <b>'+cNum(r.kills)+'</b> of '+def.m+' models':'about <b>'+Math.round(r.frac*100)+'%</b> of its wounds';
   h+='<div class="clbig">'+big+'</div>';
+  h+=kLine(cOdds(att,def,[type],CL.close));
   if(def.pts)h+='<div class="clsub">roughly '+Math.round(r.pts)+' of its '+def.pts+' points</div>';
   h+='<ul class="cl">'+r.rows.map(function(x){
     return '<li><b>'+(x.c>1?x.c+' x ':'')+esc(x.n)+'</b>'+(x.e?' <span class="eg">'+esc(x.e)+' enhancement</span>':'')+(x.rg?' <span class="mut">'+esc(x.rg)+'</span>':'')+'<br><span class="mut">hits on '+x.hit+', wounds on '+x.wound+', they save on '+x.save+(x.inv?' (invulnerable)':'')+' &rarr; '+(def.m>1?cNum(x.kills)+' models':Math.round(x.kills/def.m*100)+'% of its wounds')+'</span></li>';
@@ -2597,11 +2602,12 @@ function renderClash(){syncFac();
   A.ptsOpp=B.pts;B.ptsOpp=A.pts;
   function sizeSel(id,u,cur){if(u===ua&&necE&&u.sz.length>1)return '<div class="mut" style="padding:6px 2px">'+u.sz[cur][0]+' models, size from your army (change it on the Army tab)</div>';if(u.wgen&&ent)return '<div class="mut" style="padding:6px 2px">'+u.sz[cur][0]+' models, size and wargear from your army (change them on the Army tab)</div>';return u.sz.length>1?'<select id="'+id+'" aria-label="Unit size">'+u.sz.map(function(z,i){return '<option value="'+i+'"'+(i===cur?' selected':'')+'>'+z[0]+(z[1]?' ('+z[1]+' pts)':(z[0]>1?' models':' model'))+'</option>'}).join("")+'</select>':'<div class="mut" style="padding:6px 2px">'+(u.sz[0][1]?u.sz[0][1]+' points, ':'')+u.sz[0][0]+(u.sz[0][0]>1?' models':' model')+'</div>'}
   function loSel(id,u,cur,names){names=names||u.lo.map(function(l){return l.n});return names.length>1?'<select id="'+id+'" aria-label="Weapons">'+names.map(function(l,i){return '<option value="'+i+'"'+(i===cur?' selected':'')+'>'+esc(l)+'</option>'}).join("")+'</select>':'<div class="mut" style="padding:6px 2px">'+esc(names[0])+'</div>'}
-  var h='<div class="card"><h2>Clash: your unit against '+OPPNAME+'</h2><div class="note">Pick one of your units and one '+OPPNAME+' unit. I work out the average result of one round of shooting and one round of fighting each way. These are averages from the printed datasheet numbers, not a prediction, and a real game swings with the dice.</div>'
+  var h='<div class="card"><h2>Clash: your unit against '+OPPNAME+'</h2><div class="note">Pick one of your units and one '+OPPNAME+' unit. I work out the average result of one round of shooting and one round of fighting each way, plus how likely each unit is to be wiped out. It uses the printed datasheet numbers.</div>'
    +'<div class="clpick"><div class="clcol bt"><div class="lab">Your unit</div><select id="ca" aria-label="Your unit">'+cOpts("bt",CL.a)+'</select>'+(ents.length>1?'<select id="ce" aria-label="Which one">'+ents.map(function(x){return '<option value="'+x.id+'"'+(x.id===CL.e?' selected':'')+'>'+esc(unitName(x))+'</option>'}).join("")+'</select>':'')+sizeSel("csa",ua,CL.sa)+loSel("cla",ua,CL.la,namesA)+leadUI+(liveNote?'<div class="foot" style="color:#e0a93f;margin-top:4px">'+esc(liveNote)+'</div>':'')+(eb?'<div class="foot eg" style="margin-top:4px">Includes enhancement: '+esc(enhOf(entL.id))+' (+'+eb+' Strength in melee)</div>':'')+'</div>'
    +'<div class="clcol nec"><div class="lab">Their unit</div><select id="cb" aria-label="Their unit">'+cOpts("opp",CL.b)+'</select>'+sizeSel("csb",ub,CL.sb)+loSel("clb",ub,CL.lb)+'</div></div>'
    +'<label class="clck"><input type="checkbox" id="cclose"'+(CL.close?' checked':'')+'> Half range or closer (adds Rapid Fire shots and Melta damage)</label></div>';
   var s1=cRun(A,B,"r",CL.close),s2=cRun(B,A,"r",CL.close),f1=cRun(A,B,"m",CL.close),f2=cRun(B,A,"m",CL.close);
+  h+=kCard(A,B,CL.close);
   h+=cBlock("You shoot them",s1,A,B,"r")+cBlock("They shoot you",s2,B,A,"r")+cVerdict("Shooting",s1,s2,A,B);
   h+=cBlock("You fight them",f1,A,B,"m")+cBlock("They fight you",f2,B,A,"m")+cVerdict("Fighting",f1,f2,A,B);
   h+='<div class="note">In a real fight, models killed before they strike cannot hit back, so whoever fights second usually does less than shown. '+"Necron units that only lose a few models will often reanimate them, and Tyranids in Synapse Range are harder to break."+'</div>';
@@ -3207,6 +3213,214 @@ main.addEventListener("change",function(e){
   if(!A.list.length&&!A.det&&!A.det2){A.fac=f;A.enh=[];A.enhTo={}}else{addArmy(false,f);A.name=PACKS[f].name+" army"}
   saveA();render()});
 if(S.vow===undefined)S.vow="";
+/* ===== KILL ODDS: plays the attacks out thousands of times, using the same assumptions as the averages above ===== */
+var KN=5000;
+function kRng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)|0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}}
+function kDie(x){
+  if(typeof x==="number")return function(){return x};
+  var m=/^(\d*)D(\d+)(?:\+(\d+))?$/.exec(String(x));if(!m){var v=+x||0;return function(){return v}}
+  var n=+(m[1]||1),f=+m[2],add=+(m[3]||0);
+  return function(R){var t=add;for(var i=0;i<n;i++)t+=1+Math.floor(R()*f);return t}}
+function kPrep(w,cnt,D,close){
+  var o=w.o,nv=D.kw.indexOf("MONSTER")<0&&D.kw.indexOf("VEHICLE")<0,an=0;
+  (o.an||[]).forEach(function(x){if(D.kw.indexOf(x[0])>=0)an=an?Math.min(an,x[1]):x[1]});
+  function cl(n){return Math.max(2,Math.min(6,n))}
+  var ap=w.ap-(nv&&o.nvap||0),sv=D.sv-ap,save=sv<=6?Math.max(2,sv):7;if(D.inv)save=Math.min(save,D.inv);
+  var cw=an?Math.min(6,an):6;
+  return {c:cnt,a:kDie(w.a),plusA:(close&&o.rf?o.rf:0)+(o.B?Math.floor(D.m/5):0),auto:!!o.T,sk:cl(w.sk),su:(o.su||0)+(nv&&o.nvsu||0),L:!!o.L,
+    dev:!!(o.D||(nv&&o.nvD)),nd:Math.min(cl(cNeed(w.s,D.T)),cw),cw:cw,TW:!!o.TW,save:Math.max(2,save),d:kDie(w.d),me:(o.me&&close)?o.me:0}}
+/* st: {m: models left, h: wounds left on the front model} */
+function kHurt(st,D,dmg,spill,R){
+  if(D.fnp){var k=0;for(var i=0;i<dmg;i++)if(1+Math.floor(R()*6)<D.fnp)k++;dmg=k}
+  while(dmg>0&&st.m>0){if(dmg>=st.h){dmg-=st.h;st.m--;st.h=D.w;if(!spill)return}else{st.h-=dmg;return}}}
+function kPhase(P,st,D,R){
+  for(var i=0;i<P.length&&st.m>0;i++){var p=P[i];
+    for(var j=0;j<p.c&&st.m>0;j++){var n=p.a(R)+p.plusA;
+      for(var q=0;q<n&&st.m>0;q++){
+        var plain=0,lethal=0;
+        if(p.auto)plain=1;
+        else{var h=1+Math.floor(R()*6);if(h<p.sk&&h!==6)continue;if(h===6){plain=p.su;if(p.L)lethal=1;else plain++}else plain=1}
+        for(var z=0;z<plain+lethal&&st.m>0;z++){
+          var crit=false;
+          if(z>=lethal){var r=1+Math.floor(R()*6);if(r<p.nd&&p.TW)r=1+Math.floor(R()*6);if(r<p.nd)continue;crit=r>=p.cw}
+          var mort=crit&&p.dev;
+          if(!mort&&1+Math.floor(R()*6)>=p.save)continue;
+          var dm=p.d(R)+p.me;if(!mort)dm=Math.max(1,dm-(D.dr||0));
+          kHurt(st,D,dm,mort,R)}}}}}
+function kSide(D,type){if(type==="r"&&D.invm){var c={};for(var k in D)c[k]=D[k];c.inv=0;return c}return D}
+function cOdds(A,D,types,close){
+  var R=kRng(4040),ph=types.map(function(t){var d=kSide(D,t);return {t:t,D:d,P:A.lo.w.filter(function(w){return w.t===t}).map(function(w){return kPrep(w,cCount(w,A.si),d,close)})}});
+  if(!ph.some(function(x){return x.P.length}))return null;
+  var W=D.w,max=D.m*W,lost=[],wipe=0,half=0,km=0;
+  for(var i=0;i<KN;i++){var st={m:D.m,h:W};
+    ph.forEach(function(x){if(!x.P.length||!st.m)return;
+      if(x.t==="m"&&A.fmw){var r=1+Math.floor(R()*6),mw=r<2?0:r<4?1+Math.floor(R()*3):r<6?3:4+Math.floor(R()*3);kHurt(st,x.D,mw,true,R)}
+      kPhase(x.P,st,x.D,R)});
+    var dead=D.m-st.m,l=D.m>1?dead:(st.m?W-st.h:W);
+    km+=l;lost.push(l);if(!st.m)wipe++;if(l*2>=(D.m>1?D.m:W))half++}
+  lost.sort(function(a,b){return a-b});
+  return {wipe:wipe/KN,half:half/KN,avg:km/KN,lo:lost[Math.floor(KN*.1)],hi:lost[Math.floor(KN*.9)],unit:D.m>1?"model":"wound",of:D.m>1?D.m:W,max:max}}
+function kPct(p){return p<=0?"under 1%":p>=1?"over 99%":p<.01?"under 1%":p>.99?"over 99%":Math.round(p*100)+"%"}
+function kSay(p){return p>=.8?"Very likely":p>=.6?"Likely":p>=.4?"A coin flip":p>=.15?"Unlikely":"A long shot"}
+function kLine(o){
+  if(!o)return "";
+  var one=o.of===1;
+  return '<div class="kod"><div class="kow"><span>Wipe it out</span><b>'+kPct(o.wipe)+'</b></div><div class="kob"><i style="width:'+Math.round(o.wipe*100)+'%"></i></div>'
+   +(one?'':'<div class="mut">At least half: <b>'+kPct(o.half)+'</b>. '+(o.lo===o.hi?'Usually '+o.lo+' '+o.unit+(o.lo===1?'':'s'):'Usually '+o.lo+' to '+o.hi+' '+o.unit+'s')+' lost, of '+o.of+'.</div>')+'</div>'}
+function kCard(A,B,close){
+  function row(t,o){return '<div class="kor"><span>'+t+'</span><span><b>'+(o?kPct(o.wipe):"\u2013")+'</b>'+(o?' <span class="mut">'+kSay(o.wipe)+'</span>':' <span class="mut">No weapons</span>')+'</span></div>'}
+  return '<div class="card"><h2>Will you wipe it out?</h2>'+row("Shooting only",cOdds(A,B,["r"],close))+row("Fighting only",cOdds(A,B,["m"],close))+row("Shoot, then fight",cOdds(A,B,["r","m"],close))
+   +'<p class="foot" style="margin:6px 0 0">I play the attacks out '+KN.toLocaleString("en-GB")+' times and count how often the whole unit dies. This assumes every model is in range, the charge gets there, and the enemy has no cover, stratagems or attached leader. Shooting then fighting ignores any rule that stops a unit doing both.</p></div>'}
+
+/* ===== PRICES: figures the player has chosen to take from an imported list ===== */
+var PXO=load("templar.pts",{}),PXORIG={};
+function pxCu(f,n){return CLU.filter(function(u){return u.side===PACKS[f].side&&(u.an||u.n)===n})[0]}
+function pxBase(f,n){var p=PACKS[f].PTS[n],c=p&&parseInt(p.o[0][0]);if(c>0)return c;var u=pxCu(f,n);return u?u.sz[0][0]:1}
+function pxSpots(f,n,c){var p=PACKS[f].PTS[n],out=[],b=pxBase(f,n);if(!p)return out;
+  p.o.forEach(function(o){if((parseInt(o[0])||b)===c)out.push(o)});var u=pxCu(f,n);if(u)u.sz.forEach(function(z){if(z[0]===c)out.push(z)});return out}
+function pxGet(f,n,c){var s=pxSpots(f,n,c);return s.length?s[0][1]:null}
+function pxSet(f,n,c,v){pxSpots(f,n,c).forEach(function(s,i){var k=f+"|"+n+"|"+c+"|"+i;if(PXORIG[k]===undefined)PXORIG[k]={s:s,v:s[1]};s[1]=v})}
+Object.keys(PXO).forEach(function(f){if(PACKS[f])Object.keys(PXO[f]).forEach(function(k){var i=k.lastIndexOf("|");if(+PXO[f][k]>0)pxSet(f,k.slice(0,i),+k.slice(i+1),+PXO[f][k])})});
+function pxCount(){var n=0;Object.keys(PXO).forEach(function(f){n+=Object.keys(PXO[f]).length});return n}
+
+/* ===== IMPORT: reads the text the official app and New Recruit export ===== */
+function imN(s){s=String(s||"").toLowerCase();if(s.normalize)s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return s.replace(/['\u2019\u2018`\u02bc]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(function(w){return w!=="squad"&&w!=="the"}).map(function(w){return w.length>3?w.replace(/(xe|e)?s$/,function(m){return m==="xes"?"x":m==="es"?"e":""}):w}).join(" ")}
+function imNum(s){return +String(s).replace(/[.,\s]/g,"")}
+var IMPT=/[\(\[]\s*\+?\s*(\d[\d.,]*)\s*(?:points?|pts?)\.?\s*[\)\]]/i;
+var IMSIZE=/^(combat patrol|incursion|strike force|onslaught)\b/i;
+var IMHEAD=/^(characters?|epic heroe?s?|battleline|dedicated transports?|other datasheets?|allied units?|attached units|fortifications?|infantry|vehicles?|monsters?|mounted|beasts?|swarms?|transports?)\s*:?$/i;
+function imUnit(P,name,items){
+  var k=imN(name),hit=null;
+  if(k==="eradicator"&&P.fac==="bt")return /heavy bolter/i.test(items)?"Eradicator Squad (heavy bolters)":"Eradicator Squad (melta rifles)";
+  Object.keys(P.PTS).forEach(function(n){if(imN(n)===k)hit=n});return hit}
+function imParse(txt){
+  var o={units:[],title:"",total:0,size:0,dets:[],dp:0,head:[],ver:"",grp:0},cur=null,g=0,seenHead=false;
+  var known={};Object.keys(PACKS).forEach(function(f){Object.keys(PACKS[f].PTS).forEach(function(n){known[imN(n)]=1})});known.eradicator=1;
+  String(txt).replace(/\r/g,"").replace(/[\u00a0\u202f]/g," ").split("\n").forEach(function(raw){
+    var ind=raw.replace(/\t/g,"    ").match(/^ */)[0].length,s=raw.trim();if(!s||/^\++$/.test(s))return;
+    s=s.replace(/^\*\*|\*\*$/g,"");
+    var v=s.match(/data version:?\s*(v?[\w.]+)/i);if(/^exported with/i.test(s)){if(v)o.ver=v[1];return}
+    var bm=s.match(/^([\u2022\u25e6\u25cb\u25aa\u2023\u00b7*\-\u2013])\s*/),bul=bm?bm[1]:"",t=bm?s.slice(bm[0].length):s;
+    if(/^\+/.test(t)){var hl=t.replace(/^\+\s*/,"").replace(/\s*\+$/,""),kv=hl.match(/^([A-Z ]+?)\s*:\s*(.*)$/i);if(!kv)return;var key=kv[1].toUpperCase();
+      if(/FACTION/.test(key))o.head.push(kv[2]);else if(/DETACHMENT/.test(key))o.dets.push(kv[2].replace(/\([^)]*\)/g,""));else if(/TOTAL/.test(key))o.total=imNum((kv[2].match(/\d[\d.,]*/)||[0])[0]);return}
+    if(/^attached unit\s*\d+/i.test(t)){g++;o.grp=g;cur=null;seenHead=true;return}
+    if(!bul&&IMHEAD.test(t)){o.grp=0;cur=null;seenHead=true;return}
+    var dp=t.match(/^(.*?)\s*\(\s*(\d+)\s*(?:detachment points?|dp)\s*\)/i);if(dp){o.dets.push(dp[1]);o.dp+=+dp[2];return}
+    var dl=t.match(/^detachments?\s*:\s*(.*)$/i);if(dl&&!cur){o.dets.push(dl[1].replace(/\([^)]*\)/g,""));return}
+    var pm=t.match(IMPT);
+    if(pm&&IMSIZE.test(t)){o.size=imNum(pm[1]);return}
+    if(pm&&!/^(enhancements?|e)\s*:/i.test(t)){
+      var pre=t.slice(0,pm.index).trim().replace(/^char\s*\d+\s*:\s*/i,""),cm=pre.match(/^(\d+)\s*x?\s+(.+)$/i),nm=cm?cm[2]:pre,isK=!!known[imN(nm)];
+      if(!bul||isK){
+        if(!isK&&!o.units.length&&!o.total&&!seenHead&&!o.dets.length&&!cm){o.title=pre;o.total=imNum(pm[1]);return}
+        cur={n:nm,lead:cm?+cm[1]:0,pts:imNum(pm[1]),items:[],g:g&&o.grp===g?g:0,role:"",wl:false,enh:[]};o.units.push(cur);
+        var rest=t.slice(pm.index+pm[0].length).replace(/^\s*:\s*/,"");if(rest)rest.split(/,\s*/).forEach(function(x){imItem(cur,x,1,ind)});return}}
+    if(cur){var dep=/[\u25e6\u25cb\u25aa]/.test(bul)?2:bul?1:0,colon=t.match(/^(\d+\s*x?\s+[^:]+):\s*(.+)$/);
+      if(colon&&!/^(enhancements?|e)\b/i.test(t)){imItem(cur,colon[1],1,ind,true);colon[2].split(/,\s*/).forEach(function(x){imItem(cur,x,2,ind+2)})}
+      else imItem(cur,t,dep,ind);return}
+    if(!o.units.length)o.head.push(t)});
+  return o}
+function imItem(u,t,dep,ind,kids){
+  t=t.trim();if(!t)return;var a=t.match(/^attached as\s*:\s*(\w+)/i);if(a){u.role=a[1].toLowerCase();return}
+  if(/^warlord\b/i.test(t)){u.wl=true;return}
+  var e=t.match(/^(?:enhancements?|e)\s*:\s*(.+)$/i);if(e){e[1].split(/,\s*/).forEach(function(x){u.enh.push(x.replace(/\s*[\(\[].*$/,""))});return}
+  var w=t.match(/^(\d+)\s*(?:x\s*|with\s+|\s)(.+)$/i);
+  u.items.push({c:w?+w[1]:1,num:!!w,n:(w?w[2]:t).replace(IMPT,"").trim(),dep:dep,ind:ind,kids:!!kids})}
+/* how many models: entries that have their own weapons listed under them */
+function imModels(u){
+  var t=0,it=u.items.filter(function(x){return x.num});if(!it.length)return 0;
+  var two=it.some(function(x){return x.dep===2}),mn=Math.min.apply(null,it.map(function(x){return x.ind}));
+  it.forEach(function(x,i){var nx=it[i+1];var kid=x.kids||(two?(x.dep===1&&nx&&nx.dep!==1):(x.ind===mn&&nx&&nx.ind>x.ind));if(kid)t+=x.c});return t}
+function imWc(u,re){var t=0;u.items.forEach(function(x){if(re.test(x.n))t+=x.c});return t}
+function imPick(P){var best={n:0};Object.keys(PACKS).forEach(function(f){var c=P.units.filter(function(u){return imUnit(PACKS[f],u.n,"")}).length;if(c>best.n)best={n:c,f:f}});return best}
+function imRun(txt){
+  var P=imParse(txt),R={ok:false,notes:[],diff:[]};
+  if(!P.units.length){R.err="I couldn't find any units in that. Copy the whole list as text, including the lines with points, and paste it in.";return R}
+  var hd=P.head.map(imN).join(" | "),f="";
+  if(/black templar/.test(hd))f="bt";else if(/necron/.test(hd))f="nec";else if(/tyranid/.test(hd))f="tyr";
+  if(!f){var b=imPick(P);if(b.f&&b.n*2>=P.units.length)f=b.f}
+  if(!f){R.err="I can only import Black Templars, Necrons and Tyranids at the moment, and this list doesn't look like one of those.";return R}
+  if(f==="bt"&&!/black templar/.test(hd))R.notes.push("The list doesn't say Black Templars, but its units match, so I imported it as that army.");
+  var K=PACKS[f];
+  /* army shell: reuse an untouched empty army, otherwise always make a new one */
+  if(!A.list.length&&!A.det&&!A.det2)A.fac=f;else addArmy(false,f);
+  A.enh=[];A.enhTo={};useFac(f);
+  A.name=(P.title||K.name+" import").slice(0,40);
+  var big=P.size||P.total;A.size=big>1000?2000:big>500?1000:big>0?500:2000;
+  if(big>2000)R.notes.push("The app only goes up to 2,000 points, so I set the size to that.");
+  /* detachments */
+  var dl=P.dets.concat(P.dets.length?[]:P.head).join(" , "),dn=" "+imN(dl)+" ",got=[];
+  K.DETS.slice().sort(function(a,b){return imN(b.n).length-imN(a.n).length}).forEach(function(d){var q=" "+imN(d.n)+" ";if(dn.indexOf(q)>-1){got.push(d);dn=dn.replace(q," | ")}});
+  got.sort(function(a,b){return imN(dl).indexOf(imN(a.n))-imN(dl).indexOf(imN(b.n))});
+  A.det=got[0]?got[0].n:"";A.det2=got[1]?got[1].n:"";
+  if(got.length>2)R.notes.push("The app holds two detachments, so I left out "+got.slice(2).map(function(d){return d.n}).join(" and ")+".");
+  var left=P.dets.length?dn.replace(/\b(and)\b/g," ").replace(/[| ]+/g," ").trim():"";
+  if(left)R.notes.push("One detachment in the list isn't in this app: \u201c"+left+"\u201d.");
+  if(!got.length&&!left)R.notes.push("I couldn't find a detachment in the list, so pick one on the Matchup page.");
+  if(P.dp&&got.length&&!left){var mine=got.reduce(function(t,d){return t+(parseInt(d.dp,10)||0)},0);if(mine!==P.dp)R.notes.push("The list says its detachments cost "+P.dp+" DP, but the app has them at "+mine+". That needs a fix in the app itself.")}
+  /* enhancements: work out whether unit prices already include them */
+  var allE={};K.DETS.forEach(function(d){d.enh.forEach(function(t){allE[imN(t.split(" (")[0])]={n:t.split(" (")[0],p:+(t.match(/\((\d+)/)||[0,0])[1],d:d.n}})});
+  var okD={};[A.det,A.det2].forEach(function(n){okD[n]=1});
+  var sum=0,esum=0;P.units.forEach(function(u){sum+=u.pts;
+    u.items.forEach(function(x){if(!x.num&&allE[imN(x.n)])u.enh.push(x.n)});
+    u.en=u.enh.map(function(n){var e=allE[imN(n)];if(!e||!okD[e.d]){R.notes.push("Enhancement \u201c"+n+"\u201d on "+u.n+" isn't in the app for these detachments, so it's not shown as one. Its points may be inside the unit's price.");return null}return e}).filter(Boolean)[0]||null;
+    if(u.en)esum+=u.en.p});
+  var inc=!P.total||sum===P.total?true:sum+esum===P.total?false:true;
+  /* units */
+  var seen={},groups={};
+  P.units.forEach(function(u){
+    var n=imUnit(K,u.n,u.items.map(function(x){return x.n}).join(" ; "));
+    if(!n){A.list.push({id:A.nid++,name:u.n,label:"custom",pts:u.pts});R.notes.push(u.n+" isn't in the app, so I added it as a custom unit. Its points count, but it has no stats.");return}
+    var pts=u.en&&inc?Math.max(0,u.pts-u.en.p):u.pts,p=K.PTS[n],cu=pxCu(f,n),base=pxBase(f,n),szs={};
+    p.o.forEach(function(o){szs[parseInt(o[0])||base]=o[1]});if(cu)cu.sz.forEach(function(z){if(!szs[z[0]])szs[z[0]]=z[1]});
+    var ks=Object.keys(szs).map(Number),mc=imModels(u),c=0;
+    if(ks.length===1)c=ks[0];
+    else if(szs[mc])c=mc;else if(u.lead>1&&szs[u.lead])c=u.lead;
+    else{c=ks.slice().sort(function(a,b){return Math.abs(szs[a]-pts)-Math.abs(szs[b]-pts)})[0];if(szs[c]!==pts)R.notes.push("I wasn't sure how many models are in "+n+", so I went with "+c+". Check it below.")}
+    var op=p.o.filter(function(o){return (parseInt(o[0])||base)===c})[0];
+    var x={id:A.nid++,name:n,label:op?op[0]:c+" models",pts:pts};A.list.push(x);
+    if(u.en){if(A.enh.indexOf(u.en.n)<0)A.enh.push(u.en.n);if(!A.enhTo[u.en.n])A.enhTo[u.en.n]=x.id}
+    if(u.wl&&p.ch)A.warlord=x.id;
+    if(!u.en){var sk=n+"|"+c;(seen[sk]=seen[sk]||{n:n,c:c,v:[]}).v.push(pts)}
+    /* wargear */
+    if(n==="Crusader Squad"){x.wg={ichain:imWc(u,/initiate chainsword|initiate w\/ ?chainsword/i),ifist:imWc(u,/power fist/i),ipyre:imWc(u,/pyreblaster/i),sbfl:imWc(u,/hand flamer/i),neosg:imWc(u,/shotgun/i)};wgFix(x)}
+    else if(n==="Sword Brethren Squad"){x.wg={flamer:imWc(u,/hand flamer/i),plasma:imWc(u,/plasma pistol/i),mcpw:imWc(u,/master.crafted power weapon/i),ham:imWc(u,/thunder hammer/i),claws:imWc(u,/lightning claw/i)};wgFix(x)}
+    else if(f!=="bt"&&cu&&cu.lo.length>1){var txtI=" "+u.items.map(function(q){return imN(q.n)}).join(" | ")+" ",bs=-1,bi=0;
+      cu.lo.forEach(function(l,i){var ps={};l.w.forEach(function(w){ps[imN(w.n.replace(/ \(.*\)$/,"").replace(/,.*$/,""))]=1});var kk=Object.keys(ps),h=kk.filter(function(q){return txtI.indexOf(" "+q+" ")>-1}).length,sc=h-(kk.length-h)*.5;if(sc>bs+1e-9){bs=sc;bi=i}});
+      if(bs>0)x.nl=bi}
+    if(u.g)(groups[u.g]=groups[u.g]||[]).push({x:x,p:p,role:u.role})});
+  /* leaders */
+  Object.keys(groups).forEach(function(g){var G=groups[g],sq=G.filter(function(y){return !y.p.ch})[0];
+    G.forEach(function(y){if(y===sq||!y.p.ch)return;var host=sq&&sq.p.sq?sq.x:null,okL=y.p.lead&&leadOk(y.x.name,host||{}),done=false;
+      if(host){if(okL&&!host.lead&&y.role!=="support"){host.lead=y.x.id;done=true}else if(f==="bt"&&y.p.sup&&!host.sup){host.sup=y.x.id;done=true}}
+      if(!done)R.notes.push(y.x.name+(sq?" is attached to "+sq.x.name+" in your list, but the app can't link that pair, so they're separate here.":" is in an attached unit, but I couldn't tell which squad."))})});
+  /* prices */
+  Object.keys(seen).forEach(function(k){var s=seen[k],lo=Math.min.apply(null,s.v),was=pxGet(f,s.n,s.c);if(was!==null&&was!==lo)R.diff.push({f:f,n:s.n,c:s.c,was:was,now:lo})});
+  saveA();
+  R.ok=true;R.f=f;R.id=A.id;R.name=A.name;R.n=P.units.length;R.used=used();R.total=P.total||sum;R.ver=P.ver;
+  if(P.total&&R.used!==P.total)R.notes.push("The list's total is "+P.total+" points and I make it "+R.used+", so check the points below.");
+  return R}
+var IMR=null,IMTX="";
+function imCard(){
+  var h='<details class="card" id="imcard"'+(IMR?' open':'')+'><summary><h2>Import a list</h2></summary><p class="foot" style="margin:6px 0">In the official Warhammer app or New Recruit, export your list as text and copy it. Paste it here. It is saved as a new army, so nothing you have is replaced.</p>'
+   +'<textarea id="imt" rows="5" aria-label="Army list text" placeholder="Paste your list here" style="width:100%;font-size:16px;font-family:var(--mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px">'+esc(IMTX)+'</textarea><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-im="go">Import list</button>'+(pxCount()?'<button class="btn sm" data-im="reset">Undo my price updates ('+pxCount()+')</button>':'')+'</div>';
+  if(IMR&&IMR.err)h+='<div class="note" role="alert">'+esc(IMR.err)+'</div>';
+  if(IMR&&IMR.msg)h+='<div class="tip" role="status">'+esc(IMR.msg)+'</div>';
+  if(IMR&&IMR.ok){
+    h+='<div class="tip" role="status"><b>Imported '+esc(IMR.name)+'.</b> '+IMR.n+' unit'+(IMR.n===1?'':'s')+', '+IMR.used+' points.</div>';
+    if(IMR.notes.length)h+='<h3>Worth checking</h3><ul style="font-size:13px">'+IMR.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join("")+'</ul>';
+    if(IMR.diff.length)h+='<h3>Prices that differ</h3><p class="foot" style="margin:0 0 4px">This army already uses your list\'s points. Update the app too if the list is newer'+(IMR.ver?' (its data version is '+esc(IMR.ver)+')':'')+'. Armies you built before keep their points.</p>'+IMR.diff.map(function(d){return '<div class="kor"><span>'+esc(d.n)+(d.c>1?' \u00d7 '+d.c:'')+'</span><span><span class="mut">app '+d.was+'</span> \u2192 <b>'+d.now+'</b></span></div>'}).join("")+'<button class="btn" data-im="px" style="margin-top:8px;width:100%">Update the app\'s prices</button>';
+    else if(!IMR.pxd)h+='<p class="foot" style="margin:6px 0 0">The points I could compare match the app.</p>'}
+  return h+'</details>'}
+main.addEventListener("click",function(e){
+  var t=e.target.closest("button");if(tab!=="army"||!t||!t.dataset.im)return;var a=t.dataset.im;
+  if(a==="go"){var ta=document.getElementById("imt");IMTX=ta?ta.value:"";try{IMR=imRun(IMTX)}catch(x){IMR={err:"Something in that list tripped me up, so check the army below or send me the text so I can fix it."}}if(IMR.ok)IMTX=""}
+  if(a==="px"&&IMR&&IMR.diff){var n=IMR.diff.length;IMR.diff.forEach(function(d){PXO[d.f]=PXO[d.f]||{};PXO[d.f][d.n+"|"+d.c]=d.now;pxSet(d.f,d.n,d.c,d.now)});save("templar.pts",PXO);IMR.diff=[];IMR.pxd=1;IMR.msg=n+" price"+(n===1?"":"s")+" updated on this phone."}
+  if(a==="reset"){Object.keys(PXORIG).forEach(function(k){PXORIG[k].s[1]=PXORIG[k].v});PXORIG={};PXO={};save("templar.pts",PXO);IMR={msg:"The app's original prices are back."}}
+  render();var c=document.getElementById("imcard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"})});
+main.addEventListener("input",function(e){if(e.target.id==="imt")IMTX=e.target.value});
+
 /* ===== V2 GUIDED PLAY ===== */
 var W=load("bc2.wiz",{sc:{},hand:{},fx:[],pm:"",at:"s:muster",first:"",role:"",dep:"",twist:"",sec:"",cpd:{},bs:{},dn:{},open:{},res:{},vp:{},br:{},menu:false,doc:{}});
 W.sc=W.sc||{};W.hand=W.hand||{};W.fx=W.fx||[];W.pm=W.pm||"";
