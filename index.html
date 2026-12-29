@@ -657,7 +657,7 @@ var PTS={
 /* Generic Adeptus Astartes units a Black Templars army may take. Points: Space Marines data v995, base squad size only. */
 (function(){
   Object.keys(PTS).forEach(function(n){var q=PTS[n];q.g="Black Templars";q.s=q.ch?"Characters":/Impulsor|Repulsor|Gladiator/.test(n)?"Vehicles":"Infantry"});
-  var C=[["Captain",90,{lead:1}],["Captain in Gravis Armour",90,{}],["Techmarine",55,{lead:1}],["Chaplain",60,{lead:1}],["Chaplain in Terminator Armour",75,{}],["Chaplain on Bike",85,{}],["Chaplain with Jump Pack",75,{}],["Judiciar",50,{sup:1}],["Lieutenant",50,{sup:1}],["Lieutenant in Phobos Armour",40,{}],["Captain with Jump Pack",90,{}],["Captain on Bike",110,{}],["Ancient",40,{sup:1}],["Ancient in Terminator Armour",95,{}],["Bladeguard Ancient",70,{}],["Apothecary",45,{sup:1}],["Apothecary Biologis",60,{}],["Lieutenant with Combi-weapon",85,{}]];
+  var C=[["Captain",90,{lead:1}],["Captain in Gravis Armour",90,{}],["Captain in Terminator Armour",90,{}],["Captain in Phobos Armour",75,{}],["Techmarine",55,{lead:1}],["Chaplain",60,{lead:1}],["Chaplain in Terminator Armour",75,{}],["Chaplain on Bike",85,{}],["Chaplain with Jump Pack",75,{}],["Judiciar",50,{sup:1}],["Lieutenant",50,{sup:1}],["Lieutenant in Phobos Armour",40,{}],["Captain with Jump Pack",90,{}],["Captain on Bike",110,{}],["Ancient",40,{sup:1}],["Ancient in Terminator Armour",95,{}],["Bladeguard Ancient",70,{}],["Apothecary",45,{sup:1}],["Apothecary Biologis",60,{}],["Lieutenant with Combi-weapon",85,{}]];
   C.forEach(function(c){var p={o:[["base size",c[1]]],ch:1,g:"Characters"};for(var k in c[2])p[k]=c[2][k];PTS[c[0]]=p});
   var I=[["Intercessor Squad",80,1],["Assault Intercessor Squad",80,1],["Heavy Intercessor Squad",115,0],["Bladeguard Veteran Squad",null,1],["Infernus Squad",95,1],["Sternguard Veteran Squad",105,1],["Aggressor Squad",95,0],["Hellblaster Squad",115,0],["Desolation Squad",140,0],["Eradicator Squad (heavy bolters)",100,0],["Eradicator Squad (melta rifles)",110,0],["Eliminator Squad",85,0],["Incursor Squad",95,0],["Infiltrator Squad",85,0],["Reiver Squad",85,0],["Scout Squad",65,0],["Inceptor Squad",130,0],["Assault Intercessors with Jump Packs",90,0],["Terminator Squad",190,0],["Terminator Assault Squad",170,0],["Outrider Squad",90,0],["Invader ATVs",65,0]];
   var V=[["Rhino",75],["Drop Pod",60],["Ballistus Dreadnought",150],["Brutalis Dreadnought",160],["Redemptor Dreadnought",180],["Invictor Tactical Warsuit",145],["Land Raider",245],["Land Raider Crusader",220],["Land Raider Redeemer",260],["Land Speeder",115],["Storm Speeder Hailstrike",110],["Storm Speeder Hammerstrike",140],["Storm Speeder Thunderstrike",155],["Firestrike Servo-turrets",80],["Stormhawk Interceptor",155],["Stormtalon Gunship",165]];
@@ -3292,11 +3292,11 @@ var IMSIZE=/^(combat patrol|incursion|strike force|onslaught)\b/i;
 var IMHEAD=/^(characters?|epic heroe?s?|battleline|dedicated transports?|other datasheets?|allied units?|attached units|fortifications?|infantry|vehicles?|monsters?|mounted|beasts?|swarms?|transports?)\s*:?$/i;
 function imUnit(P,name,items){
   var k=imN(name),hit=null;
-  if(k==="eradicator"&&P.fac==="bt")return /heavy bolter/i.test(items)?"Eradicator Squad (heavy bolters)":"Eradicator Squad (melta rifles)";
+  if(/^eradicator/.test(k)&&P.fac==="bt")return /heavy bolter/i.test(name+" ; "+items)?"Eradicator Squad (heavy bolters)":"Eradicator Squad (melta rifles)";
   Object.keys(P.PTS).forEach(function(n){if(imN(n)===k)hit=n});return hit}
 function imParse(txt){
   var o={units:[],title:"",total:0,size:0,dets:[],dp:0,head:[],ver:"",grp:0},cur=null,g=0,seenHead=false;
-  var known={};Object.keys(PACKS).forEach(function(f){Object.keys(PACKS[f].PTS).forEach(function(n){known[imN(n)]=1})});known.eradicator=1;
+  var known={};Object.keys(PACKS).forEach(function(f){Object.keys(PACKS[f].PTS).forEach(function(n){known[imN(n)]=1})});known.eradicator=known[imN("Eradicator Squad with Heavy Bolters")]=known[imN("Eradicator Squad with Melta Rifles")]=1;
   String(txt).replace(/\r/g,"").replace(/[\u00a0\u202f]/g," ").split("\n").forEach(function(raw){
     var ind=raw.replace(/\t/g,"    ").match(/^ */)[0].length,s=raw.trim();if(!s||/^\++$/.test(s))return;
     s=s.replace(/^\*\*|\*\*$/g,"");
